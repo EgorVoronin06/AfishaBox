@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Детали события | afishaBox</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <custom-navbar></custom-navbar>
+    <auth-modal></auth-modal>
+    
+    <main class="container mx-auto px-4 py-8" id="eventContainer">
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-12 hidden">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <p class="mt-4 text-slate-600">Загрузка события...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="errorState" class="hidden">
+            <div class="text-center py-12">
+                <i data-feather="alert-circle" class="w-16 h-16 mx-auto text-red-500 mb-4"></i>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Событие не найдено</h2>
+                <p class="text-slate-600 mb-6">Возможно, событие было удалено или не существует</p>
+                <a href="index.html" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition inline-block">Вернуться к событиям</a>
+            </div>
+        </div>
+
+        <!-- Event Content (hidden by default) -->
+        <div id="eventContent" class="hidden">
+            <!-- Event Header -->
+            <section class="mb-12">
+                <div class="flex flex-col md:flex-row gap-8">
+                    <div class="md:w-1/2">
+                        <div class="relative">
+                            <img id="eventImage" src="" alt="" class="w-full h-96 object-cover rounded-2xl shadow-lg">
+                            <span id="categoryBadge" class="absolute top-4 left-4 bg-white text-blue-600 px-3 py-1 rounded-full text-xs font-semibold"></span>
+                            <span id="seatsBadge" class="absolute top-4 right-4 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold hidden">Заканчиваются</span>
+                        </div>
+                    </div>
+                    <div class="md:w-1/2">
+                        <div class="bg-white rounded-2xl p-6 shadow-lg">
+                            <h1 id="eventTitle" class="text-3xl font-bold mb-4 text-slate-800"></h1>
+                            
+                            <div id="eventDetails" class="space-y-3 mb-6">
+                                <div class="flex items-center gap-2 text-slate-600">
+                                    <i data-feather="calendar"></i>
+                                    <span id="eventDate"></span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-600">
+                                    <i data-feather="clock"></i>
+                                    <span id="eventTime"></span>
+                                </div>
+                                <div class="flex items-center gap-2 text-slate-600">
+                                    <i data-feather="map-pin"></i>
+                                    <span id="eventLocation"></span>
+                                </div>
+                            </div>
+                            
+                            <p id="eventDescription" class="text-slate-700 mb-6"></p>
+                            
+                            <div class="bg-slate-100 rounded-xl p-4 mb-6">
+                                <h3 class="font-semibold text-slate-800 mb-2">Цена за место</h3>
+                                <div class="flex items-end gap-2">
+                                    <span id="eventPrice" class="text-3xl font-bold text-blue-600"></span>
+                                    <span class="text-slate-500 mb-1">&nbsp;₽</span>
+                                </div>
+                            </div>
+
+                            <!-- Number of tickets -->
+                            <div class="mb-6">
+                                <label class="block text-sm font-medium text-slate-700 mb-2">Количество билетов</label>
+                                <div class="flex items-center gap-3">
+                                    <button id="decrementBtn" class="bg-slate-200 text-slate-700 w-10 h-10 rounded-lg hover:bg-slate-300 transition">-</button>
+                                    <input type="number" id="ticketCount" value="1" min="1" max="10" class="w-20 text-center border border-slate-300 rounded-lg py-2 focus:ring-2 focus:ring-blue-500">
+                                    <button id="incrementBtn" class="bg-slate-200 text-slate-700 w-10 h-10 rounded-lg hover:bg-slate-300 transition">+</button>
+                                    <span class="text-sm text-slate-600">
+                                        Осталось мест: <span id="availableSeats" class="font-semibold"></span>
+                                    </span>
+                                </div>
+                            </div>
+
+                            <button id="bookBtn" class="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 transition">Забронировать</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Event Information -->
+            <section class="mb-12">
+                <div class="bg-white rounded-2xl p-6 shadow-lg">
+                    <h2 class="text-2xl font-bold mb-6 text-slate-800">Информация о событии</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 class="font-semibold text-slate-800 mb-3">Место проведения</h3>
+                            <p id="eventAddress" class="text-slate-600"></p>
+                        </div>
+                        <div>
+                            <h3 class="font-semibold text-slate-800 mb-3">Организатор</h3>
+                            <p id="eventOrganizer" class="text-slate-600"></p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <custom-footer></custom-footer>
+
+    <!-- Success Modal -->
+    <div id="successModal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6">
+            <div class="text-center">
+                <i data-feather="check-circle" class="w-16 h-16 mx-auto text-green-500 mb-4"></i>
+                <h2 class="text-2xl font-bold text-slate-800 mb-2">Успешно!</h2>
+                <p class="text-slate-600 mb-6">Билеты успешно забронированы</p>
+                <div class="flex gap-3">
+                    <a href="bookings.html" class="flex-1 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition text-center">
+                        Мои билеты
+                    </a>
+                    <button onclick="closeSuccessModal()" class="flex-1 bg-slate-200 text-slate-700 py-2 rounded-lg hover:bg-slate-300 transition">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/footer.js"></script>
+    <script src="components/auth-modal.js"></script>
+    <script>
+        feather.replace();
+
+        let currentEvent = null;
+        let ticketCount = 1;
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const eventId = urlParams.get('id');
+
+            if (!eventId) {
+                showErrorState();
+                return;
+            }
+
+            attachEventListeners();
+            await loadEvent(eventId);
+        });
+
+        function attachEventListeners() {
+            const decrementBtn = document.getElementById('decrementBtn');
+            const incrementBtn = document.getElementById('incrementBtn');
+            const ticketCountInput = document.getElementById('ticketCount');
+            const bookBtn = document.getElementById('bookBtn');
+
+            decrementBtn?.addEventListener('click', () => {
+                if (ticketCount > 1) {
+                    ticketCount--;
+                    ticketCountInput.value = ticketCount;
+                }
+            });
+
+            incrementBtn?.addEventListener('click', () => {
+                if (ticketCount < 10 && currentEvent && ticketCount < currentEvent.availableSeats) {
+                    ticketCount++;
+                    ticketCountInput.value = ticketCount;
+                }
+            });
+
+            ticketCountInput?.addEventListener('change', (e) => {
+                const value = parseInt(e.target.value);
+                if (value >= 1 && value <= 10 && currentEvent && value <= currentEvent.availableSeats) {
+                    ticketCount = value;
+                } else {
+                    e.target.value = ticketCount;
+                }
+            });
+
+            bookBtn?.addEventListener('click', handleBooking);
+        }
+
+        async function loadEvent(id) {
+            const loadingState = document.getElementById('loadingState');
+            const eventContent = document.getElementById('eventContent');
+            const errorState = document.getElementById('errorState');
+
+            loadingState.classList.remove('hidden');
+            eventContent.classList.add('hidden');
+            errorState.classList.add('hidden');
+
+            try {
+                const event = await api.getEvent(id);
+                currentEvent = event;
+                renderEvent(event);
+
+                loadingState.classList.add('hidden');
+                eventContent.classList.remove('hidden');
+
+                feather.replace();
+            } catch (error) {
+                loadingState.classList.add('hidden');
+                showErrorState();
+            }
+        }
+
+        function showErrorState() {
+            document.getElementById('eventContent').classList.add('hidden');
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('errorState').classList.remove('hidden');
+        }
+
+        function renderEvent(event) {
+            const date = new Date(event.date);
+            const formattedDate = date.toLocaleDateString('ru-RU', { 
+                weekday: 'long', 
+                day: 'numeric', 
+                month: 'long',
+                year: 'numeric'
+            });
+
+            document.getElementById('eventTitle').textContent = event.title;
+            document.getElementById('eventDescription').textContent = event.description;
+            document.getElementById('eventDate').textContent = formattedDate;
+            document.getElementById('eventTime').textContent = event.time;
+            document.getElementById('eventLocation').textContent = `${event.venue} • ${event.address}`;
+            document.getElementById('eventAddress').textContent = event.address;
+            document.getElementById('eventOrganizer').textContent = event.organizer?.name || 'Не указан';
+            document.getElementById('eventPrice').textContent = event.price;
+            document.getElementById('eventImage').src = event.image;
+            document.getElementById('eventImage').alt = event.title;
+            document.getElementById('categoryBadge').textContent = event.category;
+            document.getElementById('availableSeats').textContent = event.availableSeats;
+
+            if (event.availableSeats < 10) {
+                document.getElementById('seatsBadge').classList.remove('hidden');
+            }
+        }
+
+        async function handleBooking() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Для бронирования необходимо войти в систему');
+                showLoginModal();
+                return;
+            }
+
+            if (!currentEvent) return;
+
+            const bookBtn = document.getElementById('bookBtn');
+            bookBtn.disabled = true;
+            bookBtn.textContent = 'Бронирование...';
+
+            try {
+                await api.createBooking(currentEvent._id, ticketCount);
+                
+                // Show success modal
+                document.getElementById('successModal').classList.remove('hidden');
+                feather.replace();
+            } catch (error) {
+                alert('Ошибка бронирования: ' + error.message);
+            } finally {
+                bookBtn.disabled = false;
+                bookBtn.textContent = 'Забронировать';
+            }
+        }
+
+        function closeSuccessModal() {
+            document.getElementById('successModal').classList.add('hidden');
+            window.location.href = 'index.html';
+        }
+    </script>
+</body>
+</html>

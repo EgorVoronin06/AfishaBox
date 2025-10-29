@@ -1,0 +1,140 @@
+/* Custom styles for afishaBox */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+body {
+    font-family: 'Inter', sans-serif;
+    color: #1e293b;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+}
+
+/* Loading animation */
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
+}
+
+/* Ticket animation */
+#ticketAnimation {
+    backdrop-filter: blur(4px);
+}
+
+/* Seat selection modal */
+#seatModal {
+    backdrop-filter: blur(4px);
+}
+
+/* Success modal */
+#successModal {
+    backdrop-filter: blur(4px);
+}
+
+/* Hover effects for event cards */
+.event-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.event-card:hover {
+    transform: translateY(-4px);
+}
+
+/* Button animations */
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Form inputs focus state */
+input:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+}
+
+/* Smooth transitions */
+* {
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+/* Responsive adjustments */
+@media (max-width: 640px) {
+    .container {
+        padding-left: 1rem;
+        padding-right: 1rem;
+    }
+
+    h1 {
+        font-size: 2rem;
+    }
+
+    h2 {
+        font-size: 1.5rem;
+    }
+}
+
+/* Print styles for tickets */
+@media print {
+    .no-print {
+        display: none !important;
+    }
+}
+
+/* Image placeholders */
+img {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+/* Custom badge styles */
+.badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 600;
+    font-size: 0.75rem;
+    line-height: 1;
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+}
+
+/* Fade in animation */
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease-out;
+}
+
+/* Card hover glow */
+.event-card:hover {
+    box-shadow: 0 10px 30px rgba(59, 130, 246, 0.15);
+}

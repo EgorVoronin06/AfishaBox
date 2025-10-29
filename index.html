@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>afishaBox - Бронируйте билеты на лучшие события</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <custom-navbar></custom-navbar>
+    <auth-modal></auth-modal>
+    
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <section class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-slate-800 mb-4">Найдите идеальное событие</h1>
+            <p class="text-xl text-slate-600 mb-8">Бронируйте билеты на концерты, театр, кино, выставки и многое другое</p>
+            
+            <!-- Search and Filters -->
+            <div class="max-w-2xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-lg p-4 flex flex-col md:flex-row gap-3">
+                    <input 
+                        type="text" 
+                        id="searchInput"
+                        placeholder="Поиск событий..." 
+                        class="flex-1 px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    >
+                    <select 
+                        id="categoryFilter"
+                        class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="">Все категории</option>
+                        <option value="Концерт">Концерты</option>
+                        <option value="Театр">Театр</option>
+                        <option value="Кино">Кино</option>
+                        <option value="Спорт">Спорт</option>
+                        <option value="Выставка">Выставки</option>
+                        <option value="Фестиваль">Фестивали</option>
+                    </select>
+                    <button 
+                        id="searchBtn"
+                        class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition"
+                    >
+                        <i data-feather="search" class="w-5 h-5 inline-block"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Events Grid -->
+        <section>
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl font-bold text-slate-800">Все события</h2>
+                <select 
+                    id="sortSelect"
+                    class="px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500"
+                >
+                    <option value="">Сортировать</option>
+                    <option value="date">По дате</option>
+                    <option value="price">По цене</option>
+                </select>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-12 hidden">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+                <p class="mt-4 text-slate-600">Загрузка событий...</p>
+            </div>
+
+            <!-- Events Grid -->
+            <div id="eventsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Events will be loaded here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-12 hidden">
+                <i data-feather="inbox" class="w-16 h-16 mx-auto text-slate-400 mb-4"></i>
+                <h3 class="text-xl font-semibold text-slate-800 mb-2">События не найдены</h3>
+                <p class="text-slate-600">Попробуйте изменить фильтры поиска</p>
+            </div>
+        </section>
+    </main>
+
+    <custom-footer></custom-footer>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/footer.js"></script>
+    <script src="components/auth-modal.js"></script>
+    <script>
+        feather.replace();
+
+        let currentFilters = {
+            search: '',
+            category: '',
+            sort: ''
+        };
+
+        // Load events on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Load filters from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            const category = urlParams.get('category');
+            const search = urlParams.get('search');
+
+            if (category) {
+                document.getElementById('categoryFilter').value = category;
+                currentFilters.category = category;
+            }
+            if (search) {
+                document.getElementById('searchInput').value = search;
+                currentFilters.search = search;
+            }
+
+            await loadEvents();
+            
+            // Attach event listeners
+            attachEventListeners();
+        });
+
+        function attachEventListeners() {
+            const searchInput = document.getElementById('searchInput');
+            const categoryFilter = document.getElementById('categoryFilter');
+            const sortSelect = document.getElementById('sortSelect');
+            const searchBtn = document.getElementById('searchBtn');
+
+            // Search on button click
+            searchBtn?.addEventListener('click', loadEvents);
+
+            // Search on Enter key
+            searchInput?.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') {
+                    loadEvents();
+                }
+            });
+
+            // Filter on change
+            categoryFilter?.addEventListener('change', loadEvents);
+            sortSelect?.addEventListener('change', loadEvents);
+        }
+
+        async function loadEvents() {
+            const loadingState = document.getElementById('loadingState');
+            const eventsGrid = document.getElementById('eventsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            // Update filters
+            currentFilters.search = document.getElementById('searchInput').value;
+            currentFilters.category = document.getElementById('categoryFilter').value;
+            currentFilters.sort = document.getElementById('sortSelect').value;
+
+            try {
+                // Show loading
+                loadingState.classList.remove('hidden');
+                eventsGrid.innerHTML = '';
+                emptyState.classList.add('hidden');
+
+                const events = await api.getEvents(currentFilters);
+
+                loadingState.classList.add('hidden');
+
+                if (events.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                // Render events
+                eventsGrid.innerHTML = events.map(event => createEventCard(event)).join('');
+                feather.replace();
+
+            } catch (error) {
+                loadingState.classList.add('hidden');
+                eventsGrid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-red-600">Ошибка загрузки событий: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function createEventCard(event) {
+            const date = new Date(event.date);
+            const formattedDate = date.toLocaleDateString('ru-RU', { 
+                weekday: 'short', 
+                day: 'numeric', 
+                month: 'short' 
+            });
+
+            // Limit description length
+            const shortDescription = event.description.length > 120 
+                ? event.description.substring(0, 120) + '...' 
+                : event.description;
+
+            return `
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden hover:shadow-xl transition cursor-pointer" onclick="window.location.href='event.html?id=${event._id}'">
+                    <div class="relative h-48 bg-gradient-to-r from-blue-500 to-indigo-600">
+                        <img src="${event.image}" alt="${event.title}" class="w-full h-full object-cover">
+                        <span class="absolute top-3 left-3 bg-white text-blue-600 px-3 py-1 rounded-full text-xs font-semibold">
+                            ${event.category}
+                        </span>
+                        ${event.availableSeats < 10 ? '<span class="absolute top-3 right-3 bg-red-500 text-white px-3 py-1 rounded-full text-xs font-semibold">Заканчиваются</span>' : ''}
+                    </div>
+                    <div class="p-5">
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">${event.title}</h3>
+                        <p class="text-slate-600 text-sm mb-4">${shortDescription}</p>
+                        
+                        <div class="flex items-center gap-3 text-sm text-slate-600 mb-4">
+                            <div class="flex items-center gap-1">
+                                <i data-feather="calendar" class="w-4 h-4"></i>
+                                <span>${formattedDate}</span>
+                            </div>
+                            <div class="flex items-center gap-1">
+                                <i data-feather="map-pin" class="w-4 h-4"></i>
+                                <span class="truncate">${event.venue}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-4 border-t border-slate-200">
+                            <div>
+                                <span class="text-2xl font-bold text-blue-600">${event.price} ₽</span>
+                            </div>
+                            <div class="flex items-center gap-2 text-sm text-slate-600">
+                                <i data-feather="user" class="w-4 h-4"></i>
+                                <span>${event.availableSeats} мест</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

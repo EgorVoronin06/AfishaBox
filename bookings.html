@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мои билеты | afishaBox</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/feather-icons"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen">
+    <custom-navbar></custom-navbar>
+    <auth-modal></auth-modal>
+    
+    <main class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-slate-800 mb-8">Мои билеты</h1>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="text-center py-12 hidden">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+            <p class="mt-4 text-slate-600">Загрузка билетов...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden">
+            <div class="text-center py-12">
+                <i data-feather="ticket" class="w-16 h-16 mx-auto text-slate-400 mb-4"></i>
+                <h2 class="text-xl font-semibold text-slate-800 mb-2">У вас пока нет билетов</h2>
+                <p class="text-slate-600 mb-6">Найдите интересное событие и забронируйте билеты</p>
+                <a href="index.html" class="bg-blue-600 text-white px-6 py-2 rounded-lg hover:bg-blue-700 transition inline-block">Смотреть события</a>
+            </div>
+        </div>
+
+        <!-- Bookings Grid -->
+        <div id="bookingsGrid" class="grid grid-cols-1 gap-6">
+            <!-- Bookings will be loaded here -->
+        </div>
+    </main>
+
+    <custom-footer></custom-footer>
+
+    <!-- Scripts -->
+    <script src="js/api.js"></script>
+    <script src="components/navbar.js"></script>
+    <script src="components/footer.js"></script>
+    <script src="components/auth-modal.js"></script>
+    <script>
+        feather.replace();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check if user is logged in
+            const token = localStorage.getItem('token');
+            if (!token) {
+                alert('Для просмотра билетов необходимо войти в систему');
+                showLoginModal();
+                return;
+            }
+
+            await loadBookings();
+        });
+
+        async function loadBookings() {
+            const loadingState = document.getElementById('loadingState');
+            const bookingsGrid = document.getElementById('bookingsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            loadingState.classList.remove('hidden');
+            bookingsGrid.innerHTML = '';
+            emptyState.classList.add('hidden');
+
+            try {
+                const bookings = await api.getBookings();
+
+                loadingState.classList.add('hidden');
+
+                if (bookings.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                // Render bookings
+                bookingsGrid.innerHTML = bookings.map(booking => createBookingCard(booking)).join('');
+                feather.replace();
+
+            } catch (error) {
+                loadingState.classList.add('hidden');
+                bookingsGrid.innerHTML = `
+                    <div class="text-center py-12">
+                        <p class="text-red-600">Ошибка загрузки билетов: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        function createBookingCard(booking) {
+            const event = booking.event;
+            const date = new Date(event.date);
+            const formattedDate = date.toLocaleDateString('ru-RU', { 
+                weekday: 'long', 
+                day: 'numeric', 
+                month: 'long',
+                year: 'numeric'
+            });
+
+            const statusColors = {
+                'confirmed': 'bg-green-100 text-green-600',
+                'pending': 'bg-yellow-100 text-yellow-600',
+                'cancelled': 'bg-red-100 text-red-600'
+            };
+
+            const statusText = {
+                'confirmed': 'Подтверждено',
+                'pending': 'В обработке',
+                'cancelled': 'Отменено'
+            };
+
+            return `
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex flex-col md:flex-row gap-6">
+                            <div class="md:w-48">
+                                <img src="${event.image}" alt="${event.title}" class="w-full h-40 object-cover rounded-lg">
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h3 class="text-xl font-bold text-slate-800 mb-2">${event.title}</h3>
+                                        <p class="text-slate-600">${event.category} • ${event.venue}</p>
+                                    </div>
+                                    <span class="${statusColors[booking.status]} px-3 py-1 rounded-full text-xs font-semibold">
+                                        ${statusText[booking.status]}
+                                    </span>
+                                </div>
+
+                                <div class="grid grid-cols-2 gap-4 mb-4">
+                                    <div class="flex items-center gap-2 text-slate-600">
+                                        <i data-feather="calendar" class="w-4 h-4"></i>
+                                        <span>${formattedDate}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-slate-600">
+                                        <i data-feather="clock" class="w-4 h-4"></i>
+                                        <span>${event.time}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-slate-600">
+                                        <i data-feather="map-pin" class="w-4 h-4"></i>
+                                        <span>${event.address}</span>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-slate-600">
+                                        <i data-feather="user" class="w-4 h-4"></i>
+                                        <span>${booking.numberOfTickets} билет${booking.numberOfTickets > 1 ? 'ов' : ''}</span>
+                                    </div>
+                                </div>
+
+                                <div class="flex justify-between items-center pt-4 border-t border-slate-200">
+                                    <div>
+                                        <span class="text-sm text-slate-600">Итого:</span>
+                                        <span class="text-2xl font-bold text-blue-600 ml-2">${booking.totalPrice} ₽</span>
+                                    </div>
+                                    <button 
+                                        onclick="handleCancelBooking('${booking._id}')" 
+                                        class="text-red-600 hover:text-red-700 transition ${booking.status === 'cancelled' ? 'hidden' : ''}"
+                                    >
+                                        Отменить бронирование
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function handleCancelBooking(id) {
+            if (!confirm('Вы уверены, что хотите отменить бронирование?')) {
+                return;
+            }
+
+            try {
+                await api.cancelBooking(id);
+                await loadBookings();
+            } catch (error) {
+                alert('Ошибка отмены бронирования: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>
+
